@@ -7,7 +7,8 @@ IRA (Intelligent Reading Assistant) is an AI-powered document analysis and quest
 ## Features
 
 ### User Management
-- **Secure Registration & Login**: User authentication with hashed passwords
+- **Secure Registration & Login**: User authentication with salted PBKDF2-SHA256 password hashing (backward-compatible with legacy SHA-256 hashes)
+- **Per-User API Key (BYOK)**: Each user saves their own Google Gemini API key in SQLite after logging in—persisted across logins with live model discovery
 - **Personal Document Library**: Each user has their own private document collection
 - **Session Management**: Persistent chat history and document associations
 
@@ -33,10 +34,10 @@ IRA (Intelligent Reading Assistant) is an AI-powered document analysis and quest
 
 - **Frontend**: Streamlit
 - **AI/ML**: 
-  - Google Gemini 2.0 Flash (Text Generation)
-  - SentenceTransformers (Local Embeddings)
-  - FAISS (Vector Search)
-  - LangChain (RAG Pipeline)
+  - Google Gemini (Live model discovery from your API key — e.g., Gemini 2.5 Flash / 2.0 Flash)
+  - SentenceTransformers (`all-MiniLM-L6-v2` Local Embeddings)
+  - FAISS (In-memory Vector Search)
+  - LangChain (`langchain-text-splitters` & `langchain_community` FAISS integration)
 - **Backend**: SQLite Database
 - **Document Processing**: PyPDF2
 - **Authentication**: Custom password hashing
@@ -69,23 +70,18 @@ source IRA_env/bin/activate
 pip install -r requirements.txt
 ```
 
-### 4. Environment Setup
-Create a `.env` file in the root directory:
-```env
-GOOGLE_API_KEY=your_google_api_key_here
-```
-
-**Get your Google API Key:**
-1. Visit [Google AI Studio](https://makersuite.google.com/app/apikey)
-2. Create a new API key
-3. Add it to your `.env` file
-
-### 5. Run the Application
+### 4. Run the Application
 ```bash
-streamlit run main2.py
+streamlit run main.py
 ```
 
 The app will open at `http://localhost:8501`
+
+### 5. Configure Your Gemini API Key in the App (BYOK)
+1. Visit [Google AI Studio](https://aistudio.google.com/apikey) to create a Gemini API key
+2. Sign up and log in inside IRA
+3. Open **🔑 Gemini API Key & Model** in the sidebar, paste your key, and click **Save & Fetch**
+4. IRA queries Google's models endpoint for your key, saves your key in `IRA.db`, and lets you pick from available free-tier Flash models
 
 ## Usage Guide
 
@@ -123,8 +119,10 @@ IRA Application
 - `user_id` (Primary Key)
 - `first_name`, `last_name`
 - `email` (Unique)
-- `password` (Hashed)
+- `password` (Salted PBKDF2-SHA256)
 - `date_of_birth`
+- `api_key` (User's saved Google Gemini API key)
+- `selected_model` (User's preferred Gemini model)
 
 ### Files Table
 - `file_id` (Primary Key)
@@ -134,8 +132,8 @@ IRA Application
 
 ## Security Features
 
-- **Password Hashing**: SHA-256 encryption for user passwords
-- **API Key Protection**: Environment variable storage for sensitive keys
+- **Password Hashing**: Salted PBKDF2-HMAC-SHA256 hashing for user passwords
+- **Per-User API Key Storage (BYOK)**: No shared server-side `.env` or `st.secrets` key required; each user provides and manages their own Gemini API key in the UI
 - **User Isolation**: Each user can only access their own documents
 - **Input Validation**: Comprehensive error handling and input sanitization
 
